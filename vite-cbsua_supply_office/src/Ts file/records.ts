@@ -181,6 +181,11 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
     replaceRecords(response.records);
   }
 
+  async function refreshRecords() {
+    await loadRecords();
+    window.dispatchEvent(new CustomEvent('ims:records-updated'));
+  }
+
   async function runMutation(action, payload) {
     try {
       const response = await apiRequest('/api/records/mutation', jsonRequest('POST', { action, payload }));
@@ -237,6 +242,14 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
     return runMutation('update-record', { resource: 'suppliers', recordId: supplierId, changes });
   }
 
+  function deleteInventoryItem(itemId) {
+    return runMutation('delete-record', { resource: 'items', recordId: itemId });
+  }
+
+  function deleteSupplier(supplierId) {
+    return runMutation('delete-record', { resource: 'suppliers', recordId: supplierId });
+  }
+
   function addInventoryRow(item) {
     const table = document.querySelector('#itemTableBody');
     if (!table) return;
@@ -274,7 +287,12 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
     editButton.type = 'button';
     editButton.dataset.itemAction = 'edit';
     editButton.dataset.itemId = item.id;
-    actionCell.append(editButton);
+    const deleteButton = createElement('button', 'ml-3 text-red-600 hover:underline', 'Delete');
+    deleteButton.type = 'button';
+    deleteButton.dataset.itemAction = 'delete';
+    deleteButton.dataset.itemId = item.id;
+    deleteButton.setAttribute('aria-label', `Delete ${item.name}`);
+    actionCell.append(editButton, deleteButton);
     row.append(actionCell);
     table.append(row);
   }
@@ -432,7 +450,12 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
     edit.type = 'button';
     edit.dataset.supplierAction = 'edit';
     edit.dataset.supplierId = supplier.id;
-    footer.append(usage, edit);
+    const remove = createElement('button', 'text-red-600 hover:underline', 'Delete');
+    remove.type = 'button';
+    remove.dataset.supplierAction = 'delete';
+    remove.dataset.supplierId = supplier.id;
+    remove.setAttribute('aria-label', `Delete ${supplier.name}`);
+    footer.append(usage, edit, remove);
     card.append(footer);
     list.prepend(card);
   }
@@ -559,6 +582,7 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
 
   Object.assign(window.IMS, {
     initializeRecords: loadRecords,
+    refreshRecords,
     getLocalRecords,
     isLowStock,
     getRemainingRequestQuantity,
@@ -569,6 +593,8 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
     cancelRequest,
     updateInventoryItem,
     updateSupplier,
+    deleteInventoryItem,
+    deleteSupplier,
     addInventoryRow,
     addRequestRow,
     addSupplierCard,

@@ -17,7 +17,7 @@ const pageContent = {
   }
 }[pageView];
 
-document.title = `${pageContent.title} — CBSUA Supply IMS`;
+document.title = `${pageContent.title} — CBSUA Supply Office Management System`;
 const breadcrumb = document.querySelector('[data-end-user-breadcrumb]');
 const pageTitle = document.querySelector('[data-end-user-page-title]');
 const pageDescription = document.querySelector('[data-end-user-page-description]');

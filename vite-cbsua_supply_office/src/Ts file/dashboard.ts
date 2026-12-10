@@ -9,6 +9,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const notificationBadge = document.getElementById('notificationBadge');
   const notificationSummary = document.getElementById('notificationSummary');
   const notificationList = document.getElementById('notificationList');
+  const refreshDashboard = document.getElementById('refreshDashboard');
   let canManagePasswordResets = window.IMS.currentUser?.role === 'admin';
   const canvas = document.getElementById('stockChart');
   const chartDescription = canvas?.closest('.stat-card')?.querySelector('p.text-xs');
@@ -406,6 +407,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
   demandItemFilter?.addEventListener('change', refreshDemandMovementChart);
   exportDailyReport?.addEventListener('click', printDailyReport);
+  refreshDashboard?.addEventListener('click', async () => {
+    if (!(refreshDashboard instanceof HTMLButtonElement) || refreshDashboard.disabled) return;
+    refreshDashboard.disabled = true;
+    refreshDashboard.setAttribute('aria-busy', 'true');
+    refreshDashboard.querySelector('svg')?.classList.add('animate-spin');
+    try {
+      await window.IMS.refreshRecords();
+    } catch (error) {
+      console.error('The dashboard could not be refreshed.', error);
+      window.IMS.showToast(error instanceof Error
+        ? error.message
+        : 'The dashboard could not be refreshed. Please try again.');
+    } finally {
+      refreshDashboard.disabled = false;
+      refreshDashboard.removeAttribute('aria-busy');
+      refreshDashboard.querySelector('svg')?.classList.remove('animate-spin');
+    }
+  });
 
   function update() {
     const reportDate = [...document.querySelectorAll('main p')]
@@ -556,5 +575,4 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   window.addEventListener('ims:records-updated', update);
-  update();
 });

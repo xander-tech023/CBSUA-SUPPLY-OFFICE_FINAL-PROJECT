@@ -4,7 +4,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Asset Scanner — CBSUA Supply IMS</title>
+  <title>Asset Scanner — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <link rel="stylesheet" href="../CSS/style.css" />
 </head>
@@ -52,7 +52,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Dashboard — CBSUA Supply IMS</title>
+  <title>Dashboard — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -77,7 +77,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Management system</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -121,6 +121,9 @@ export const pageDocuments: Record<string, string> = {
           <p class="text-cbsua-muted text-sm">Monitor campus stock, attend to requests, and keep every movement accountable.</p>
         </div>
         <div class="flex items-center gap-4">
+          <button type="button" class="p-2 border border-cbsua-border rounded-lg hover:bg-gray-50 disabled:cursor-wait disabled:opacity-60" id="refreshDashboard" aria-label="Refresh dashboard data" title="Refresh dashboard data">
+            <svg viewBox="0 0 24 24" class="h-4 w-4 fill-none stroke-current stroke-[1.8]" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <div class="relative">
             <button type="button" class="relative p-2 border border-cbsua-border rounded-lg hover:bg-gray-50" id="notificationToggle" aria-label="Notifications" aria-controls="notificationPanel" aria-expanded="false">
               <svg viewBox="0 0 24 24" class="h-4 w-4 fill-none stroke-current stroke-[1.8]" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -304,7 +307,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Dashboard — CBSUA Supply IMS</title>
+  <title>My Dashboard — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -641,7 +644,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CBSUA Supply Office IMS — Log In</title>
+  <title>CBSUA Supply Office Management System — Log In</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -663,7 +666,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="login-kicker">Supply Office <span aria-hidden="true">·</span> Campus Operations</p>
-        <h1 class="login-title" style="font-size: clamp(1.75rem, 3vw, 3.5rem);">CBSUA SUPPLY OFFICE<br /><span>Inventory Management System</span></h1>
+        <h1 class="login-title" style="font-size: clamp(1.75rem, 3vw, 3.5rem);">CBSUA SUPPLY OFFICE<br /><span>Management System</span></h1>
         <p class="login-description">
           A secure workspace for responsible inventory management, traceable issuance, and timely service across the Sipocot Campus.
         </p>
@@ -982,7 +985,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Inventory — CBSUA Supply IMS</title>
+  <title>Inventory — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -1006,7 +1009,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Supply Office Management System</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -1298,7 +1301,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Issue Supplies — CBSUA Supply IMS</title>
+  <title>Issue Supplies — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -1322,7 +1325,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Supply Office Management System</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -1524,7 +1527,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CBSUA Supply IMS — Navigation Index</title>
+  <title>CBSUA Supply Office Management System — Navigation Index</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -1535,7 +1538,7 @@ export const pageDocuments: Record<string, string> = {
 </head>
 <body class="font-sans bg-gray-50 min-h-screen p-8">
   <div class="max-w-2xl mx-auto">
-    <h1 class="text-3xl font-bold text-cbsua-dark mb-6">CBSUA Supply IMS — Pages Index</h1>
+    <h1 class="text-3xl font-bold text-cbsua-dark mb-6">CBSUA Supply Office Management System — Pages Index</h1>
     <p class="mb-8 text-gray-600">Choose a page to open the Supply Office workspace:</p>
     <div class="space-y-3">
       <a href="index.html" class="block p-4 bg-white rounded-lg border hover:bg-cbsua-light/50 transition-colors">
@@ -1573,7 +1576,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offices — CBSUA Supply IMS</title>
+  <title>Offices — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -1594,7 +1597,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Supply Office Management System</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -2267,7 +2270,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Receive Stock — CBSUA Supply IMS</title>
+  <title>Receive Stock — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -2291,7 +2294,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Supply Office Management System</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -2565,7 +2568,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stock Requests — CBSUA Supply IMS</title>
+  <title>Stock Requests — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/accounts.ts"></script>
@@ -2589,7 +2592,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Supply Office Management System</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -2940,7 +2943,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Suppliers — CBSUA Supply IMS</title>
+  <title>Suppliers — CBSUA Supply Office Management System</title>
   <script src="/theme-init.js"></script>
   <script type="module" src="../Javascript/records.ts"></script>
   <script type="module" src="../Javascript/suppliers.ts"></script>
@@ -2964,7 +2967,7 @@ export const pageDocuments: Record<string, string> = {
           </div>
         </div>
         <p class="uppercase text-xs text-white/50 mb-2">Supply Office</p>
-        <p class="text-white/70 text-sm mb-6">Inventory management system</p>
+        <p class="text-white/70 text-sm mb-6">Supply Office Management System</p>
       </div>
 
       <nav class="flex-1 min-h-0 overflow-hidden">
@@ -3203,7 +3206,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Privacy Policy — CBSUA Supply Office IMS</title>
+  <title>Privacy Policy — CBSUA Supply Office Management System</title>
 </head>
 <body class="legal-page">
   <header class="legal-header">
@@ -3212,7 +3215,7 @@ export const pageDocuments: Record<string, string> = {
         <img src="../Image/logo.png" alt="" />
         <span>
           <strong>CBSUA</strong>
-          <small>Supply Office IMS</small>
+          <small>CBSUA Supply Office Management System</small>
         </span>
       </a>
       <a class="legal-back" href="/src/html/index.html">
@@ -3287,7 +3290,7 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Terms and Conditions — CBSUA Supply Office IMS</title>
+  <title>Terms and Conditions — CBSUA Supply Office Management System</title>
 </head>
 <body class="legal-page">
   <header class="legal-header">
@@ -3296,7 +3299,7 @@ export const pageDocuments: Record<string, string> = {
         <img src="../Image/logo.png" alt="" />
         <span>
           <strong>CBSUA</strong>
-          <small>Supply Office IMS</small>
+          <small>CBSUA Supply Office Management System</small>
         </span>
       </a>
       <a class="legal-back" href="/src/html/index.html">
@@ -3369,11 +3372,11 @@ export const pageDocuments: Record<string, string> = {
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Page Not Found — CBSUA Supply Office IMS</title>
+  <title>Page Not Found — CBSUA Supply Office Management System</title>
 </head>
 <body class="min-h-screen">
   <main class="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 text-center">
-    <p class="text-sm font-semibold uppercase tracking-wide text-cbsua-primary">CBSUA Supply Office IMS</p>
+    <p class="text-sm font-semibold uppercase tracking-wide text-cbsua-primary">CBSUA Supply Office Management System</p>
     <p class="mt-6 text-7xl font-bold text-cbsua-primary" aria-hidden="true">404</p>
     <h1 class="mt-3 text-2xl font-bold">Page not found</h1>
     <p class="mt-2 text-cbsua-muted">The page may have moved, or the address may be incorrect.</p>
