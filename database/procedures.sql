@@ -555,6 +555,10 @@ BEGIN
   DECLARE v_q2 INT UNSIGNED DEFAULT 0;
   DECLARE v_q3 INT UNSIGNED DEFAULT 0;
   DECLARE v_q4 INT UNSIGNED DEFAULT 0;
+  DECLARE v_budget_q1 INT UNSIGNED DEFAULT 0;
+  DECLARE v_budget_q2 INT UNSIGNED DEFAULT 0;
+  DECLARE v_budget_q3 INT UNSIGNED DEFAULT 0;
+  DECLARE v_budget_q4 INT UNSIGNED DEFAULT 0;
   DECLARE v_annual_used DECIMAL(12,2) DEFAULT 0;
   DECLARE v_q1_used DECIMAL(12,2) DEFAULT 0;
   DECLARE v_q2_used DECIMAL(12,2) DEFAULT 0;
@@ -608,13 +612,24 @@ BEGIN
   SET v_q2 = FLOOR(p_office_limit / 4) + (2 <= MOD(p_office_limit, 4));
   SET v_q3 = FLOOR(p_office_limit / 4) + (3 <= MOD(p_office_limit, 4));
   SET v_q4 = FLOOR(p_office_limit / 4) + (4 <= MOD(p_office_limit, 4));
+  SET v_budget_q1 = FLOOR(p_annual_budget / 4) + (1 <= MOD(p_annual_budget, 4));
+  SET v_budget_q2 = FLOOR(p_annual_budget / 4) + (2 <= MOD(p_annual_budget, 4));
+  SET v_budget_q3 = FLOOR(p_annual_budget / 4) + (3 <= MOD(p_annual_budget, 4));
+  SET v_budget_q4 = FLOOR(p_annual_budget / 4) + (4 <= MOD(p_annual_budget, 4));
 
   INSERT INTO item_annual_request_budgets
-    (item_id, allocation_year, annual_limit, updated_by)
+    (item_id, allocation_year, annual_limit, q1_limit, q2_limit, q3_limit,
+     q4_limit, updated_by)
   VALUES
-    (v_item_id, p_year, p_annual_budget, v_admin)
+    (v_item_id, p_year, p_annual_budget, v_budget_q1, v_budget_q2,
+     v_budget_q3, v_budget_q4, v_admin)
   ON DUPLICATE KEY UPDATE
-    annual_limit = VALUES(annual_limit), updated_by = VALUES(updated_by);
+    annual_limit = VALUES(annual_limit),
+    q1_limit = VALUES(q1_limit),
+    q2_limit = VALUES(q2_limit),
+    q3_limit = VALUES(q3_limit),
+    q4_limit = VALUES(q4_limit),
+    updated_by = VALUES(updated_by);
 
   SELECT COALESCE(SUM(annual_limit), 0)
     INTO v_existing_allocations

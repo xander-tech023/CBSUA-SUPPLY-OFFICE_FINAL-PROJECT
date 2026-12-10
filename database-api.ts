@@ -385,6 +385,8 @@ async function setOfficeItemQuota(connection, record, user) {
   if (officeAnnualLimit > annualBudget) {
     throw new ApiError(400, 'An office allocation cannot exceed the campus PPMP quantity.');
   }
+  const budgetQuarterLimits = [1, 2, 3, 4].map(quarter =>
+    quarterlyAllocation(annualBudget, quarter));
 
   const item = await getItemByCode(connection, record.itemId, true);
   const [officeRows] = await connection.execute(
@@ -395,10 +397,14 @@ async function setOfficeItemQuota(connection, record, user) {
   const office = officeRows[0];
 
   await connection.execute(
-    `INSERT INTO item_annual_request_budgets (item_id, allocation_year, annual_limit, updated_by)
-     VALUES (?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE annual_limit = VALUES(annual_limit), updated_by = VALUES(updated_by)`,
-    [item.id, year, annualBudget, user.id]
+    `INSERT INTO item_annual_request_budgets
+       (item_id, allocation_year, annual_limit, q1_limit, q2_limit, q3_limit, q4_limit, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE annual_limit = VALUES(annual_limit),
+       q1_limit = VALUES(q1_limit), q2_limit = VALUES(q2_limit),
+       q3_limit = VALUES(q3_limit), q4_limit = VALUES(q4_limit),
+       updated_by = VALUES(updated_by)`,
+    [item.id, year, annualBudget, ...budgetQuarterLimits, user.id]
   );
   const [budgetRows] = await connection.execute(
     `SELECT annual_limit FROM item_annual_request_budgets
