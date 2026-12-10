@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as React from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import logo from './Image/logo.png'
 import { pageDocuments } from './page-markup'
@@ -57,7 +58,11 @@ function App() {
   const pageName = window.location.pathname.split('/').pop() || 'index.html'
   const documentMarkup = pageDocuments[pageName] || pageDocuments['404.html']
   const page = useMemo(() => parsePage(documentMarkup), [documentMarkup])
+  const isWorkspacePage = !['asset_scanner.html', 'index.html', 'navigation.html', 'privacy.html', 'terms.html']
+    .includes(pageName) && (pageModules[pageName] ?? []).includes('script')
   const initialized = useRef(false)
+  const workspaceReadyListenerAdded = useRef(false)
+  const [workspaceReady, setWorkspaceReady] = useState(!isWorkspacePage)
   const [cookieNoticeVisible, setCookieNoticeVisible] = useState(() =>
     !document.cookie.split(';').some(cookie => cookie.trim() === 'cbsua_cookie_notice=seen')
   )
@@ -67,6 +72,10 @@ function App() {
     document.body.className = page.bodyClass
     document.documentElement.lang = page.language
 
+    if (isWorkspacePage && !workspaceReadyListenerAdded.current) {
+      window.addEventListener('ims:workspace-ready', () => setWorkspaceReady(true))
+      workspaceReadyListenerAdded.current = true
+    }
     if (initialized.current) return
     initialized.current = true
 
@@ -99,6 +108,7 @@ function App() {
 
     void initializePage().catch(error => {
       console.error(`The ${pageName} page could not be initialized.`, error)
+      setWorkspaceReady(true)
     })
   }, [page, pageName])
 
@@ -111,6 +121,21 @@ function App() {
   return (
     <>
       <div dangerouslySetInnerHTML={{ __html: page.markup }} />
+      {isWorkspacePage && !workspaceReady && createPortal(
+        <div
+          className="pointer-events-none fixed inset-0 z-[200] grid place-items-center bg-gray-900/10 dark:bg-black/20"
+          role="status"
+          aria-live="polite"
+          aria-label="Loading your workspace"
+        >
+          <div className="rounded-full bg-white/85 p-4 text-cbsua-primary shadow-lg backdrop-blur-sm dark:bg-gray-800/85">
+            <svg className="h-12 w-12 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4m-4 5a8 8 0 0 0 14.9 3M20 20v-4h-4" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          </div>
+        </div>,
+        document.body
+      )}
       {cookieNoticeVisible && (
         <aside
           aria-labelledby="cookieNoticeTitle"

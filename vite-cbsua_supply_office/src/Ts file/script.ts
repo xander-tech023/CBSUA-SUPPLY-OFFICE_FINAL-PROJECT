@@ -34,6 +34,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.dispatchEvent(new CustomEvent('ims:records-updated'));
   } catch (error) {
     console.error('The workspace could not be initialized.', error);
+    window.dispatchEvent(new Event('ims:workspace-ready'));
     const message = document.createElement('section');
     message.className = 'mx-auto mt-12 max-w-xl rounded-lg bg-red-50 p-5 text-red-800';
     const heading = document.createElement('h1');
@@ -73,7 +74,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const {
     getLocalRecords, saveRecord, updateRequestStatus, updateInventoryItem, updateSupplier, addInventoryRow,
-    addRequestRow, addSupplierCard, nextRecordId, nextRequestId
+    deleteInventoryItem, deleteSupplier, addRequestRow, addSupplierCard, nextRecordId, nextRequestId
   } = window.IMS;
   function getRequestPeriod(value) {
     let date;
@@ -1403,7 +1404,27 @@ document.addEventListener('DOMContentLoaded', async () => {
           false
         );
       }
-      if (target.matches('[data-item-action]')) {
+      if (target.matches('[data-item-action="delete"]')) {
+        if (!['admin', 'staff'].includes(currentUser.role)) {
+          return showToast('Only staff can manage inventory.');
+        }
+        const item = getLocalRecords('items').find(entry => entry.id === target.dataset.itemId);
+        if (!item) return showToast('The inventory item could not be found.');
+        return showConfirmation(
+          'Delete inventory item',
+          `Delete ${item.id} — ${item.name}? The item will be removed from active inventory while its transaction history is retained.`,
+          'Delete item',
+          async () => {
+            if (!await deleteInventoryItem(item.id)) return;
+            window.IMS.refreshPage();
+            showToast(`${item.id} deleted from active inventory.`);
+          },
+          true,
+          null,
+          false
+        );
+      }
+      if (target.matches('[data-item-action="edit"]')) {
         const item = getLocalRecords('items').find(entry => entry.id === target.dataset.itemId);
         if (!item) return showToast('The inventory item could not be found.');
         const form = document.getElementById('addItemForm');
@@ -1440,6 +1461,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         form.dataset.editingSupplier = supplier.id;
         document.querySelector('#supplierModal h3').textContent = `Edit ${supplier.name}`;
         return openModal(target);
+      }
+      if (target.matches('[data-supplier-action="delete"]')) {
+        if (!['admin', 'staff'].includes(currentUser.role)) {
+          return showToast('Only staff can manage suppliers.');
+        }
+        const supplier = getLocalRecords('suppliers').find(entry => entry.id === target.dataset.supplierId);
+        if (!supplier) return showToast('The supplier could not be found.');
+        return showConfirmation(
+          'Delete supplier',
+          `Delete ${supplier.id} — ${supplier.name}? The supplier will no longer be available for new records; existing inventory and transaction history will be retained.`,
+          'Delete supplier',
+          async () => {
+            if (!await deleteSupplier(supplier.id)) return;
+            window.IMS.refreshPage();
+            showToast(`${supplier.name} deleted from the supplier directory.`);
+          },
+          true,
+          null,
+          false
+        );
       }
       if (label.startsWith('+ New request')) {
         location.href = 'stock_request.html?newRequest=1';
@@ -2046,5 +2087,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   window.IMS.pageFeatures.forEach(initialize => initialize());
   updateRequestLimitHint();
+  window.dispatchEvent(new Event('ims:workspace-ready'));
 })();
 });

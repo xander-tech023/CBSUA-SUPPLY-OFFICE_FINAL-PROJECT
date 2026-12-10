@@ -923,6 +923,35 @@ async function updateSupplier(connection, supplierCode, changes) {
   if (!result.affectedRows) throw new ApiError(404, 'The supplier could not be found.');
 }
 
+async function deactivateItem(connection, itemCode) {
+  const item = await getItemByCode(connection, itemCode, true);
+  const [requests] = await connection.execute(
+    `SELECT COUNT(*) AS request_count
+       FROM stock_requests
+      WHERE item_id = ? AND status IN ('Pending', 'Approved')`,
+    [item.id]
+  );
+  if (Number(requests[0].request_count) > 0) {
+    throw new ApiError(409, 'This item cannot be deleted while it has pending or approved stock requests.');
+  }
+  await connection.execute(
+    'UPDATE inventory_items SET is_active = 0 WHERE id = ?',
+    [item.id]
+  );
+}
+
+async function deactivateSupplier(connection, supplierCode) {
+  const [suppliers] = await connection.execute(
+    'SELECT id FROM suppliers WHERE supplier_code = ? AND is_active = 1 FOR UPDATE',
+    [String(supplierCode || '')]
+  );
+  if (!suppliers[0]) throw new ApiError(404, 'The supplier could not be found.');
+  await connection.execute(
+    'UPDATE suppliers SET is_active = 0 WHERE id = ?',
+    [suppliers[0].id]
+  );
+}
+
 async function setRequestStatus(connection, requestId, status, note, user) {
   if (user.role !== 'admin') throw new ApiError(403, 'Only administrators can review stock requests.');
   if (!['Approved', 'Rejected'].includes(status)) throw new ApiError(400, 'Choose a valid request status.');
@@ -1985,7 +2014,7 @@ function registerDatabaseApi(app, pool) {
   app.post('/api/records/mutation', authenticated, route(async (request, response) => {
     const { action, payload = {} } = request.body || {};
     if (!['save-record', 'update-record', 'update-request-status', 'update-pending-request',
-      'cancel-request', 'set-office-item-quota'].includes(action)) {
+      'cancel-request', 'set-office-item-quota', 'delete-record'].includes(action)) {
       throw new ApiError(400, 'Unknown record operation.');
     }
     let resource = '';
@@ -2021,6 +2050,13 @@ function registerDatabaseApi(app, pool) {
         if (resource === 'items') await updateItem(connection, savedId, payload.changes || {}, request.user);
         else if (resource === 'suppliers') await updateSupplier(connection, savedId, payload.changes || {});
         else throw new ApiError(400, 'The record update is invalid.');
+      } else if (action === 'delete-record') {
+        if (!['admin', 'staff'].includes(request.user.role)) throw new ApiError(403, 'Only staff can delete records.');
+        resource = String(payload.resource || '');
+        savedId = String(payload.recordId || '');
+        if (resource === 'items') await deactivateItem(connection, savedId);
+        else if (resource === 'suppliers') await deactivateSupplier(connection, savedId);
+        else throw new ApiError(400, 'The record deletion is invalid.');
       } else if (action === 'update-request-status') {
         resource = 'requests';
         savedId = String(payload.requestId || '');

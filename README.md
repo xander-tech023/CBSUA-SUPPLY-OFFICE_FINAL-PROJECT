@@ -1,4 +1,4 @@
-# CBSUA Supply Office Inventory Management System
+# CBSUA Supply Office Management System
 
 ## Run locally (Windows)
 
