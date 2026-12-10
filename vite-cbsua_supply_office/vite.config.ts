@@ -18,10 +18,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     envPrefix: 'VITE_',
     build: {
-      outDir: process.env.VERCEL === '1'
-        ? resolve(projectRoot, '../public')
-        : resolve(projectRoot, 'dist'),
-      emptyOutDir: process.env.VERCEL === '1' ? true : undefined,
+      outDir: resolve(projectRoot, 'dist'),
       rollupOptions: {
         input: [
           resolve(projectRoot, 'index.html'),
