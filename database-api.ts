@@ -361,8 +361,8 @@ async function enforceOfficeItemQuota(connection, officeId, item, quantity, year
 }
 
 async function setOfficeItemQuota(connection, record, user) {
-  if (user.role !== 'admin') {
-    throw new ApiError(403, 'Only administrators can assign office request allocations.');
+  if (!['admin', 'staff'].includes(user.role)) {
+    throw new ApiError(403, 'Only supply office staff and administrators can assign office request allocations.');
   }
   const [calendarRows] = await connection.execute(
     'SELECT YEAR(CURRENT_DATE()) AS allocation_year'
@@ -379,8 +379,10 @@ async function setOfficeItemQuota(connection, record, user) {
   const quarterLimits = Array.isArray(record.quarterLimits) && record.quarterLimits.length === 4
     ? record.quarterLimits.map((limit, index) => allocationInteger(limit, `Q${index + 1} allocation`))
     : [1, 2, 3, 4].map(quarter => quarterlyAllocation(officeAnnualLimit, quarter));
-  if (quarterLimits.reduce((total, limit) => total + limit, 0) !== officeAnnualLimit) {
-    throw new ApiError(400, 'Quarterly allocations must add up to the office annual allocation.');
+  const quarterlyTotal = quarterLimits.reduce((total, limit) => total + limit, 0);
+  if (quarterlyTotal > officeAnnualLimit) {
+    throw new ApiError(400,
+      `Quarterly allocations total ${quarterlyTotal}, which exceeds the office annual allocation of ${officeAnnualLimit}.`);
   }
   if (officeAnnualLimit > annualBudget) {
     throw new ApiError(400, 'An office allocation cannot exceed the campus PPMP quantity.');
@@ -411,17 +413,22 @@ async function setOfficeItemQuota(connection, record, user) {
       WHERE item_id = ? AND allocation_year = ? AND office_id <> ?`,
     [item.id, year, office.id]
   );
+  const [existingAllocationRows] = await connection.execute(
+    `SELECT annual_limit FROM office_item_request_quotas
+      WHERE office_id = ? AND item_id = ? AND allocation_year = ? FOR UPDATE`,
+    [office.id, item.id, year]
+  );
+  if (existingAllocationRows[0]
+    && user.role !== 'admin'
+    && officeAnnualLimit !== Number(existingAllocationRows[0].annual_limit)) {
+    throw new ApiError(403, 'Only administrators can change an office annual allocation.');
+  }
   const totalAllocated = Number(otherAllocationRows[0].allocated) + officeAnnualLimit;
   if (totalAllocated > Number(budgetRows[0].annual_limit)) {
     throw new ApiError(409,
       `This would allocate ${totalAllocated} ${item.unit}, exceeding the campus PPMP quantity of ${Number(budgetRows[0].annual_limit)}.`);
   }
 
-  await connection.execute(
-    `SELECT annual_limit FROM office_item_request_quotas
-      WHERE office_id = ? AND item_id = ? AND allocation_year = ? FOR UPDATE`,
-    [office.id, item.id, year]
-  );
   await connection.execute(
     `INSERT INTO office_item_request_quotas
       (office_id, item_id, allocation_year, annual_limit, q1_limit, q2_limit, q3_limit, q4_limit, updated_by)
@@ -450,6 +457,41 @@ async function setOfficeItemQuota(connection, record, user) {
     throw new ApiError(409, 'The new allocation cannot be lower than requests already recorded for this office and item.');
   }
   return `${office.office_code}:${item.item_code}:${year}`;
+}
+
+async function setItemAnnualBudget(connection, record, user) {
+  if (!['admin', 'staff'].includes(user.role)) {
+    throw new ApiError(403, 'Only supply office staff and administrators can set the Campus PPMP.');
+  }
+  const [calendarRows] = await connection.execute(
+    'SELECT YEAR(CURRENT_DATE()) AS allocation_year'
+  );
+  const year = allocationInteger(record.year, 'Allocation year', { minimum: 2000 });
+  if (year !== Number(calendarRows[0].allocation_year)) {
+    throw new ApiError(400, 'Campus PPMP quantities can only be changed for the current year.');
+  }
+  const annualBudget = allocationInteger(
+    record.annualBudget,
+    'Campus PPMP quantity (Project Procurement Management Plan)'
+  );
+  const item = await getItemByCode(connection, record.itemId, true);
+  const [allocationRows] = await connection.execute(
+    `SELECT COALESCE(SUM(annual_limit), 0) AS allocated
+       FROM office_item_request_quotas
+      WHERE item_id = ? AND allocation_year = ?`,
+    [item.id, year]
+  );
+  if (Number(allocationRows[0].allocated) > annualBudget) {
+    throw new ApiError(409,
+      `The Campus PPMP cannot be lower than the ${Number(allocationRows[0].allocated)} ${item.unit} already allocated to offices.`);
+  }
+  await connection.execute(
+    `INSERT INTO item_annual_request_budgets (item_id, allocation_year, annual_limit, updated_by)
+     VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE annual_limit = VALUES(annual_limit), updated_by = VALUES(updated_by)`,
+    [item.id, year, annualBudget, user.id]
+  );
+  return `${item.item_code}:${year}`;
 }
 
 async function saveCategory(connection, record) {
@@ -573,9 +615,9 @@ async function saveRequest(connection, record, user) {
   if (normaliseSupplyClassification(item.supply_classification) !== supply) {
     throw new ApiError(400, 'The selected inventory item does not match the supply classification.');
   }
-  const office = await officeByName(connection, user.role === 'end-user' ? user.office : record.office);
-  const recipient = user.role === 'end-user' ? user.name : String(record.recipient || '').trim();
-  const employeeId = user.role === 'end-user' ? user.employeeId : String(record.employeeId || '').trim().toUpperCase();
+  const office = await officeByName(connection, user.role === 'end-user' ? user.office : 'Supply Office');
+  const recipient = String(user.name || '').trim();
+  const employeeId = String(user.employeeId || '').trim().toUpperCase();
   if (!recipient || recipient.length > 150 || !/^[A-Z0-9-]{3,24}$/.test(employeeId)) {
     throw new ApiError(400, 'Enter a valid recipient name and employee ID.');
   }
@@ -645,8 +687,10 @@ async function saveRequest(connection, record, user) {
 }
 
 async function updatePendingRequest(connection, requestCode, record, user) {
-  if (user.role !== 'end-user') {
-    throw new ApiError(403, 'Only end-users can edit their own pending requests.');
+  const isSupplyOfficeRequester = ['admin', 'staff'].includes(user.role)
+    && String(user.office || '').trim().toLowerCase() === 'supply office';
+  if (user.role !== 'end-user' && !isSupplyOfficeRequester) {
+    throw new ApiError(403, 'Only the requester can edit their own pending request.');
   }
   const [requestRows] = await connection.execute(
     `SELECT id, request_date, office_id, requester_id, status,
@@ -986,16 +1030,26 @@ async function setRequestStatus(connection, requestId, status, note, user) {
 }
 
 async function cancelRequest(connection, requestId, user) {
-  if (user.role !== 'end-user') throw new ApiError(403, 'Only the requesting office can cancel this request.');
+  const isSupplyOfficeRequester = ['admin', 'staff'].includes(user.role)
+    && String(user.office || '').trim().toLowerCase() === 'supply office';
+  if (user.role !== 'end-user' && !isSupplyOfficeRequester) {
+    throw new ApiError(403, 'Only the requesting office can cancel this request.');
+  }
   const [rows] = await connection.execute(
-    `SELECT r.id, r.status, r.requester_id, r.office_id
-       FROM stock_requests r WHERE r.request_code = ? FOR UPDATE`,
+    `SELECT r.id, r.status, r.requester_id, r.office_id, o.name AS office_name
+       FROM stock_requests r
+       JOIN offices o ON o.id = r.office_id
+      WHERE r.request_code = ? FOR UPDATE`,
     [requestId]
   );
   const request = rows[0];
   if (!request) throw new ApiError(404, 'The stock request could not be found.');
   if (String(request.requester_id) !== String(user.id)) {
     throw new ApiError(403, 'You can only cancel requests submitted by your account.');
+  }
+  if (isSupplyOfficeRequester
+    && String(request.office_name || '').trim().toLowerCase() !== 'supply office') {
+    throw new ApiError(403, 'Only Supply Office requests can be cancelled by Supply Office staff.');
   }
   if (request.status !== 'Pending') throw new ApiError(409, 'Only pending requests can be cancelled.');
   await connection.execute(
@@ -2008,7 +2062,7 @@ function registerDatabaseApi(app, pool) {
   app.post('/api/records/mutation', authenticated, route(async (request, response) => {
     const { action, payload = {} } = request.body || {};
     if (!['save-record', 'update-record', 'update-request-status', 'update-pending-request',
-      'cancel-request', 'set-office-item-quota', 'delete-record'].includes(action)) {
+      'cancel-request', 'set-office-item-quota', 'set-item-annual-budget', 'delete-record'].includes(action)) {
       throw new ApiError(400, 'Unknown record operation.');
     }
     let resource = '';
@@ -2062,6 +2116,9 @@ function registerDatabaseApi(app, pool) {
       } else if (action === 'set-office-item-quota') {
         resource = 'officeQuotas';
         savedId = await setOfficeItemQuota(connection, payload, request.user);
+      } else if (action === 'set-item-annual-budget') {
+        resource = 'itemAnnualBudgets';
+        savedId = await setItemAnnualBudget(connection, payload, request.user);
       } else {
         resource = 'requests';
         savedId = String(payload.requestId || '');

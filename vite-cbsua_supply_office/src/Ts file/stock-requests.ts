@@ -93,7 +93,7 @@ window.IMS.pageFeatures.push(() => {
       items.forEach(item => {
         const option = document.createElement('option');
         option.value = item.id;
-        option.textContent = `${item.id} — ${item.name} (${item.quantity} ${item.unit} available, ${getRequestableQuantity(item.id)} requestable)`;
+        option.textContent = `${item.name} (${item.quantity} ${item.unit} available, ${getRequestableQuantity(item.id)} requestable)`;
         itemSelect.append(option);
       });
       if (itemSelect.options.length) {

@@ -56,7 +56,7 @@ window.IMS.pageFeatures.push(() => {
     const before = item ? Number(item.quantity) || 0 : 0;
     const unit = item?.unit || (receivingNewItem ? newItemUnit.value.trim() : '') || '';
     const itemName = item
-      ? `${item.id} — ${item.name}`
+      ? item.name
       : receivingNewItem
         ? `New item — ${newItemName.value.trim() || 'item details required'}`
         : 'Choose an inventory item';
@@ -135,7 +135,7 @@ window.IMS.pageFeatures.push(() => {
     getLocalRecords('items').forEach(item => {
       const option = document.createElement('option');
       option.value = item.id;
-      option.textContent = `${item.id} — ${item.name}`;
+      option.textContent = item.name;
       itemSelect.append(option);
     });
     if ([...itemSelect.options].some(option => option.value === previousItem)) {

@@ -333,6 +333,11 @@ window.IMS = window.IMS || {};
         ? await window.IMS.accounts.findAccountById(request.requesterId)
         : null;
       if (requester?.role === 'end-user') return requester;
+      if (requester?.role === 'admin'
+        && String(requester.office || '').trim().toLowerCase() === 'supply office'
+        && String(request.office || '').trim().toLowerCase() === 'supply office') {
+        return requester;
+      }
       if (!request.recipient || !request.office) return null;
       const account = await window.IMS.accounts.findEndUserByName(request.recipient, request.office);
       return account?.role === 'end-user' ? account : null;

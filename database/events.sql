@@ -1,5 +1,3 @@
--- Run after database/schema.sql. Archive and alert tables are created here
--- because they are required by the events but are not part of schema.sql.
 USE cbsua_supply_office;
 
 CREATE TABLE IF NOT EXISTS archived_requests LIKE stock_requests;

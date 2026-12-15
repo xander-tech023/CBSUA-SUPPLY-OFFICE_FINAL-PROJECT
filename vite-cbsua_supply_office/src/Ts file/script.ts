@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.dispatchEvent(new CustomEvent('ims:current-user-ready', { detail: currentUser }));
 
   const {
-    getLocalRecords, saveRecord, updateRequestStatus, updateInventoryItem, updateSupplier, addInventoryRow,
+    getLocalRecords, saveRecord, updateRequestStatus, cancelRequest, updateInventoryItem, updateSupplier, addInventoryRow,
     deleteInventoryItem, deleteSupplier, addRequestRow, addSupplierCard, nextRecordId, nextRequestId
   } = window.IMS;
   function getRequestPeriod(value) {
@@ -310,14 +310,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const requestEmployeeId = requestForm.querySelector('#requestEmployeeId');
         requestRecipient.value = currentUser.name || currentUser.username;
         requestEmployeeId.value = currentUser.employeeId || '';
-        requestRecipient.readOnly = currentUser.role === 'end-user';
-        requestEmployeeId.readOnly = currentUser.role === 'end-user' && Boolean(currentUser.employeeId);
+        requestRecipient.readOnly = true;
+        requestEmployeeId.readOnly = true;
         if (currentUser.role === 'end-user') {
           requestForm.querySelector('#requestOffice').value = currentUser.office || '';
-        }
-        const officeOverride = new URLSearchParams(location.search).get('office');
-        if (officeOverride && currentUser.role !== 'end-user') {
-          requestForm.querySelector('#requestOffice').value = officeOverride;
+        } else {
+          requestForm.querySelector('#requestOffice').value = 'Supply Office';
         }
         updateRequestLimitHint();
       }
@@ -1379,12 +1377,37 @@ document.addEventListener('DOMContentLoaded', async () => {
         );
       }
       if (target.matches('[data-request-action]')) {
-        if (currentUser.role !== 'admin') return showToast('Only administrators can review stock requests.');
         const row = target.closest('tr');
         const requestCard = target.closest('[data-request-card]');
         const requestId = row?.dataset.requestId || requestCard?.dataset.requestId;
         const request = getLocalRecords('requests').find(entry => entry.id === requestId);
         if (!request) return showToast('The stock request could not be found.');
+        if (target.dataset.requestAction === 'edit') {
+          window.dispatchEvent(new CustomEvent('ims:edit-request', {
+            detail: { requestId, opener: target }
+          }));
+          return;
+        }
+        if (target.dataset.requestAction === 'cancel') {
+          if (String(request.requesterId) !== String(currentUser.id)) {
+            return showToast('You can only cancel requests submitted by your account.');
+          }
+          return showConfirmation(
+            'Cancel stock request',
+            `Cancel pending request ${requestId}?`,
+            'Cancel request',
+            async () => {
+              if (!await cancelRequest(requestId)) return;
+              window.IMS.refreshPage();
+              showToast(`${requestId} cancelled.`);
+            },
+            true,
+            null,
+            false,
+            false
+          );
+        }
+        if (currentUser.role !== 'admin') return showToast('Only administrators can review stock requests.');
         const status = target.dataset.requestAction === 'approve' ? 'Approved' : 'Rejected';
         return showConfirmation(
           `${status} stock request`,
@@ -1705,7 +1728,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         if (editingRequestId && (!requestBeingEdited
           || requestBeingEdited.status !== 'Pending'
-          || currentUser.role !== 'end-user'
+          || (currentUser.role !== 'end-user'
+            && !(['admin', 'staff'].includes(currentUser.role)
+              && String(currentUser.office || '').trim().toLowerCase() === 'supply office'))
           || String(requestBeingEdited.requesterId) !== String(currentUser.id)
           || String(requestBeingEdited.office || '').trim().toLowerCase()
             !== String(currentUser.office || '').trim().toLowerCase())) {
@@ -1762,16 +1787,10 @@ document.addEventListener('DOMContentLoaded', async () => {
           classificationDetails.dateAcquired = form.querySelector('#requestParDateAcquired').value;
           classificationDetails.amount = amount;
         }
-        const officeOverride = new URLSearchParams(location.search).get('office');
-        if (officeOverride && !window.IMS.accounts.getOfficeId(officeOverride)) {
-          return showToast('Choose a valid office for this stock request.');
-        }
         const requestOffice = form.querySelector('#requestOffice');
-        if (currentUser.role === 'admin') {
-          requestOffice.value = officeOverride || 'Supply Office';
-        } else if (officeOverride) {
-          requestOffice.value = officeOverride;
-        }
+        requestOffice.value = currentUser.role === 'end-user'
+          ? currentUser.office || ''
+          : 'Supply Office';
         const request = {
           id: requestBeingEdited?.id || nextRequestId(),
           date: requestBeingEdited?.date || requestDate,
@@ -2019,7 +2038,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('ims:edit-request', event => {
     const requestId = event.detail?.requestId;
     const request = getLocalRecords('requests').find(entry => entry.id === requestId);
-    if (!pageModal || pageModal.id !== 'requestModal' || currentUser.role !== 'end-user'
+    const canManageOwnRequest = currentUser.role === 'end-user'
+      || (['admin', 'staff'].includes(currentUser.role)
+        && String(currentUser.office || '').trim().toLowerCase() === 'supply office');
+    if (!pageModal || pageModal.id !== 'requestModal' || !canManageOwnRequest
       || !request || request.status !== 'Pending'
       || String(request.requesterId) !== String(currentUser.id)
       || String(request.office || '').trim().toLowerCase()

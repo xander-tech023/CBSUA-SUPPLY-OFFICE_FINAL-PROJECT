@@ -1,5 +1,3 @@
--- Run after database/schema.sql and the office quarterly-limit migration.
--- The application bootstrap adds the quarterly columns automatically.
 USE cbsua_supply_office;
 
 DELIMITER //

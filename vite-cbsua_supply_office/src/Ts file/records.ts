@@ -204,8 +204,12 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
   }
 
   function updateRequest(request) {
-    if (window.IMS.currentUser?.role !== 'end-user') {
-      window.IMS.showToast('Only end-users can edit their own pending requests.');
+    const user = window.IMS.currentUser;
+    const canEdit = user?.role === 'end-user'
+      || (['admin', 'staff'].includes(user?.role || '')
+        && String(user?.office || '').trim().toLowerCase() === 'supply office');
+    if (!canEdit) {
+      window.IMS.showToast('Only the requester can edit their own pending request.');
       return null;
     }
     return runMutation('update-pending-request', {
@@ -215,11 +219,19 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
   }
 
   function setOfficeItemQuota(quota) {
-    if (window.IMS.currentUser?.role !== 'admin') {
-      window.IMS.showToast('Only administrators can assign office request allocations.');
+    if (!['admin', 'staff'].includes(window.IMS.currentUser?.role || '')) {
+      window.IMS.showToast('Only supply office staff and administrators can assign office request allocations.');
       return null;
     }
     return runMutation('set-office-item-quota', quota);
+  }
+
+  function setItemAnnualBudget(budget) {
+    if (!['admin', 'staff'].includes(window.IMS.currentUser?.role || '')) {
+      window.IMS.showToast('Only supply office staff and administrators can set the Campus PPMP.');
+      return null;
+    }
+    return runMutation('set-item-annual-budget', budget);
   }
 
   async function updateRequestStatus(requestId, status, note = '') {
@@ -330,6 +342,7 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
       const actionCell = existingRow.cells[5];
       actionCell.replaceChildren();
       if (status === 'Pending') {
+        const ownsRequest = String(request.requesterId) === String(window.IMS.currentUser?.id);
         if (window.IMS.currentUser?.role === 'admin') {
           const reviewButton = createElement('button', 'text-cbsua-primary hover:underline mr-2', 'Approve');
           reviewButton.type = 'button';
@@ -338,7 +351,16 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
           rejectButton.type = 'button';
           rejectButton.dataset.requestAction = 'reject';
           actionCell.append(reviewButton, rejectButton);
-        } else {
+        }
+        if (ownsRequest) {
+          const editButton = createElement('button', 'text-cbsua-primary hover:underline mr-2', 'Edit');
+          editButton.type = 'button';
+          editButton.dataset.requestAction = 'edit';
+          const cancelButton = createElement('button', 'text-red-600 hover:underline', 'Cancel');
+          cancelButton.type = 'button';
+          cancelButton.dataset.requestAction = 'cancel';
+          actionCell.append(editButton, cancelButton);
+        } else if (window.IMS.currentUser?.role !== 'admin') {
           actionCell.textContent = 'Awaiting administrator review';
         }
       } else {
@@ -374,6 +396,7 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
       status));
     const actionCell = addCell('');
     if (status === 'Pending') {
+      const ownsRequest = String(request.requesterId) === String(window.IMS.currentUser?.id);
       if (window.IMS.currentUser?.role === 'admin') {
         const reviewButton = createElement('button', 'text-cbsua-primary hover:underline mr-2', 'Approve');
         reviewButton.type = 'button';
@@ -382,7 +405,16 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
         rejectButton.type = 'button';
         rejectButton.dataset.requestAction = 'reject';
         actionCell.append(reviewButton, rejectButton);
-      } else {
+      }
+      if (ownsRequest) {
+        const editButton = createElement('button', 'text-cbsua-primary hover:underline mr-2', 'Edit');
+        editButton.type = 'button';
+        editButton.dataset.requestAction = 'edit';
+        const cancelButton = createElement('button', 'text-red-600 hover:underline', 'Cancel');
+        cancelButton.type = 'button';
+        cancelButton.dataset.requestAction = 'cancel';
+        actionCell.append(editButton, cancelButton);
+      } else if (window.IMS.currentUser?.role !== 'admin') {
         actionCell.textContent = 'Awaiting administrator review';
       }
     } else {
@@ -589,6 +621,7 @@ window.IMS.pageFeatures = window.IMS.pageFeatures || [];
     saveRecord,
     updateRequest,
     setOfficeItemQuota,
+    setItemAnnualBudget,
     updateRequestStatus,
     cancelRequest,
     updateInventoryItem,

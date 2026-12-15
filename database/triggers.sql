@@ -1,5 +1,3 @@
--- Run after database/schema.sql and database/procedures.sql.
--- The approval trigger uses get_unreserved_stock from procedures.sql.
 USE cbsua_supply_office;
 
 DELIMITER //

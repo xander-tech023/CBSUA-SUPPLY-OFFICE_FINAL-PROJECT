@@ -1,16 +1,7 @@
--- Stored function starter for CBSUA Supply Office (MySQL/MariaDB).
--- Run this file manually in MySQL Workbench after database/schema.sql has been applied.
--- Keep routines in separate files: the application's schema bootstrapper parses
--- schema.sql as semicolon-delimited statements and does not process DELIMITER commands.
-
 DELIMITER //
 
 DROP FUNCTION IF EXISTS fn_inventory_status//
 
--- Match the inventory status rules used by the application:
---   * zero or negative stock is Out of stock
---   * expiry within 45 days takes precedence over low stock
---   * low stock is 25% or less of the initial quantity
 CREATE FUNCTION fn_inventory_status(
   p_quantity_on_hand DECIMAL(12, 2),
   p_initial_quantity DECIMAL(12, 2),
@@ -49,18 +40,3 @@ BEGIN
 END//
 
 DELIMITER ;
-
--- Example call:
--- SELECT fn_inventory_status(12.00, 50.00, NULL) AS inventory_status;
-
--- Template for adding functions:
--- DROP FUNCTION IF EXISTS fn_your_function_name;
--- DELIMITER //
--- CREATE FUNCTION fn_your_function_name(p_value DECIMAL(12, 2))
--- RETURNS DECIMAL(12, 2)
--- DETERMINISTIC
--- NO SQL
--- BEGIN
---   RETURN p_value;
--- END//
--- DELIMITER ;

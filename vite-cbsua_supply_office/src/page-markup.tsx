@@ -1672,6 +1672,20 @@ export const pageDocuments: Record<string, string> = {
         </div>
       </div>
 
+      <div id="campusPpmpPanel" class="stat-card mb-6 hidden">
+        <div class="grid gap-4 md:grid-cols-[minmax(0,1fr)_220px] md:items-end">
+          <div>
+            <label for="campusPpmpItem" class="mb-2 block font-medium">Campus PPMP item</label>
+            <select id="campusPpmpItem" class="w-full rounded-lg border border-cbsua-border px-4 py-2.5"></select>
+          </div>
+          <div>
+            <label for="campusPpmpQuantity" class="mb-2 block font-medium">Campus PPMP quantity</label>
+            <input id="campusPpmpQuantity" type="number" min="0" step="1" class="w-full rounded-lg border border-cbsua-border px-4 py-2.5" placeholder="Enter total units" />
+          </div>
+        </div>
+        <p id="campusPpmpStatus" class="mt-2 text-xs text-cbsua-muted" aria-live="polite">Enter the approved PPMP quantity to generate suggested office allocations.</p>
+      </div>
+
       <div class="flex items-center justify-between mb-3">
         <p class="text-sm text-cbsua-muted" id="officeResults">Showing 42 offices</p>
         <button type="button" id="clearFilters" class="text-sm text-cbsua-primary font-medium hover:underline hidden">Clear filters</button>
@@ -1732,13 +1746,13 @@ export const pageDocuments: Record<string, string> = {
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label for="officeQuotaCampusBudget" class="mb-2 block font-medium">Campus PPMP</label>
-            <input id="officeQuotaCampusBudget" type="number" min="0" step="1" class="w-full rounded-lg border border-cbsua-border px-4 py-2.5" required />
-            <p class="mt-1 text-xs text-cbsua-muted">Project Procurement Management Plan. Total approved units available to allocate across offices this year.</p>
+            <input id="officeQuotaCampusBudget" type="number" min="0" step="1" class="w-full rounded-lg border border-cbsua-border bg-gray-50 px-4 py-2.5" readonly required />
+            <p class="mt-1 text-xs text-cbsua-muted">Set this value in the Campus PPMP field above the office list.</p>
           </div>
           <div>
             <label for="officeQuotaAnnualLimit" class="mb-2 block font-medium">This office's annual allocation</label>
             <input id="officeQuotaAnnualLimit" type="number" min="0" step="1" class="w-full rounded-lg border border-cbsua-border px-4 py-2.5" required />
-            <p class="mt-1 text-xs text-cbsua-muted">Quarter limits default to an even split and can be adjusted to match demand.</p>
+            <p id="officeQuotaAnnualLimitHint" class="mt-1 text-xs text-cbsua-muted">Only an administrator can change this allocation.</p>
           </div>
         </div>
         <fieldset class="space-y-2">
@@ -1757,7 +1771,7 @@ export const pageDocuments: Record<string, string> = {
               <input id="officeQuotaQ4" type="number" min="0" step="1" class="mt-1 w-full rounded-lg border border-cbsua-border px-3 py-2" required />
             </label>
           </div>
-          <p class="text-xs text-cbsua-muted">The four quarterly limits must add up to the annual allocation.</p>
+          <p class="text-xs text-cbsua-muted">All quarters are editable. Their total must not exceed the office's annual allocation or the Campus PPMP.</p>
         </fieldset>
         <p id="officeQuotaSummary" class="rounded-lg bg-gray-50 p-3 text-sm text-cbsua-muted" aria-live="polite"></p>
         <div class="flex justify-end gap-3">
@@ -1841,6 +1855,10 @@ export const pageDocuments: Record<string, string> = {
     const quotaOfficeLimitInput = document.getElementById("officeQuotaAnnualLimit");
     const quarterLimitInputs = [1, 2, 3, 4].map(quarter =>
       document.getElementById(\`officeQuotaQ\${quarter}\`));
+    const campusPpmpPanel = document.getElementById("campusPpmpPanel");
+    const campusPpmpItem = document.getElementById("campusPpmpItem");
+    const campusPpmpQuantity = document.getElementById("campusPpmpQuantity");
+    const campusPpmpStatus = document.getElementById("campusPpmpStatus");
     const officeAliases = {
       "Registrar's Office": ["Registrar"],
       "Clinic / Infirmary": ["Campus Health Services", "Clinic"]
@@ -1848,43 +1866,13 @@ export const pageDocuments: Record<string, string> = {
     let recordsPromise;
     let activityOpener;
     let quotaItems = [];
+    let campusPpmpSaveTimer;
 
     function createActivityElement(tag, className = "", text = "") {
       const element = document.createElement(tag);
       element.className = className;
       element.textContent = text;
       return element;
-    }
-
-    function renderOfficeQuotaSummaries() {
-      const currentYear = new Date().getFullYear();
-      const currentQuarter = Math.floor(new Date().getMonth() / 3) + 1;
-      const quotas = window.IMS?.getLocalRecords("officeQuotas") || [];
-      grid.querySelectorAll("[data-office-quota-summary]").forEach(container => {
-        const officeCard = container.closest("[data-office-code]");
-        const officeId = officeCard?.dataset.officeCode;
-        const officeQuotas = quotas.filter(quota => quota.officeId === officeId
-          && Number(quota.year) === currentYear);
-        container.replaceChildren();
-        if (!officeQuotas.length) {
-          container.append(createActivityElement("p", "text-xs text-cbsua-muted",
-            "No item allocations assigned for this year."));
-          return;
-        }
-        officeQuotas.slice(0, 3).forEach(quota => {
-          const itemLine = createActivityElement("div", "flex flex-wrap justify-between gap-x-3 gap-y-1 text-xs");
-          itemLine.append(
-            createActivityElement("span", "font-medium", quota.itemName),
-            createActivityElement("span", "text-cbsua-muted",
-              \`Q\${currentQuarter}: \${quota.currentQuarterUsed}/\${quota.currentQuarterLimit} \${quota.unit} · Annual \${quota.annualUsed}/\${quota.annualLimit} \${quota.unit}\`)
-          );
-          container.append(itemLine);
-        });
-        if (officeQuotas.length > 3) {
-          container.append(createActivityElement("p", "text-xs text-cbsua-muted",
-            \`+ \${officeQuotas.length - 3} more item allocation\${officeQuotas.length - 3 === 1 ? "" : "s"}\`));
-        }
-      });
     }
 
     function closeOfficeActivity() {
@@ -1985,8 +1973,8 @@ export const pageDocuments: Record<string, string> = {
       grid.innerHTML = visible.map(([name, type, officeId]) => {
         const initials = name.split(/[\\s/]+/).filter(Boolean).slice(0, 2).map(word => word[0]).join("").replace(/[^A-Z]/gi, "").toUpperCase();
         const label = type.charAt(0).toUpperCase() + type.slice(1);
-        const allocationAction = window.IMS?.currentUser?.role === "admin"
-          ? \`<button type="button" class="office-quota-manage text-cbsua-primary font-medium hover:underline" data-office="\${name}" data-office-id="\${officeId}">Set item request limits</button>\`
+        const allocationAction = ["admin", "staff"].includes(window.IMS?.currentUser?.role || "")
+          ? \`<button type="button" class="office-quota-manage text-cbsua-primary font-medium hover:underline" data-office="\${name}" data-office-id="\${officeId}">Set limit per offices</button>\`
           : "";
         return \`
           <article class="stat-card hover:border-cbsua-primary/40 transition-colors" data-office-code="\${officeId}">
@@ -2000,15 +1988,12 @@ export const pageDocuments: Record<string, string> = {
               </div>
               <span class="text-xs text-cbsua-muted whitespace-nowrap">Active</span>
             </div>
-            <div data-office-quota-summary class="mt-4 space-y-2 border-t border-cbsua-border pt-3"></div>
             <div class="mt-4 pt-3 border-t border-cbsua-border flex items-center justify-between gap-3 text-sm">
               <button type="button" class="office-details text-cbsua-primary font-medium hover:underline" data-office="\${name}">Recent activity →</button>
             </div>
             \${allocationAction ? \`<div class="mt-3 text-right text-sm">\${allocationAction}</div>\` : ""}
           </article>\`;
       }).join("");
-      renderOfficeQuotaSummaries();
-
       results.textContent = \`Showing \${visible.length} \${visible.length === 1 ? "office" : "offices"}\`;
       clear.classList.toggle("hidden", !query && category === "all");
     }
@@ -2061,7 +2046,7 @@ export const pageDocuments: Record<string, string> = {
     function renderQuotaItemTable() {
       const searchTerm = quotaItemSearch.value.trim().toLowerCase();
       const matchingItems = quotaItems.filter(item =>
-        \`\${item.category || "Uncategorized"} \${item.name} \${item.id} \${item.unit}\`
+        \`\${item.category || "Uncategorized"} \${item.name} \${item.unit}\`
           .toLowerCase().includes(searchTerm));
       quotaItemRows.replaceChildren(...matchingItems.map(item => {
         const row = document.createElement("tr");
@@ -2075,10 +2060,10 @@ export const pageDocuments: Record<string, string> = {
         unitCell.className = "px-3 py-2 text-cbsua-muted";
         selectButton.type = "button";
         selectButton.className = "text-left font-medium hover:text-cbsua-primary";
-        selectButton.textContent = \`\${item.name} (\${item.id})\`;
+        selectButton.textContent = item.name;
         selectButton.addEventListener("click", () => {
           quotaItemSelect.value = item.id;
-          quotaItemLabel.textContent = \`\${item.name} (\${item.id}) · \${item.unit}\`;
+          quotaItemLabel.textContent = \`\${item.name} · \${item.unit}\`;
           closeQuotaItemPicker();
           updateOfficeQuotaItem();
         });
@@ -2101,20 +2086,61 @@ export const pageDocuments: Record<string, string> = {
         Math.floor(annualLimit / 4) + (quarter <= annualLimit % 4 ? 1 : 0));
     }
 
+    function suggestedOfficeAnnualLimit(annualBudget, officeId) {
+      const officeIndex = offices.findIndex(entry => entry[2] === officeId);
+      if (officeIndex < 0 || !Number.isSafeInteger(annualBudget) || annualBudget < 0) return 0;
+      const baseLimit = Math.floor(annualBudget / offices.length);
+      const remainder = annualBudget % offices.length;
+      return baseLimit + (officeIndex < remainder ? 1 : 0);
+    }
+
+    function syncCampusPpmpInput() {
+      const itemId = campusPpmpItem.value;
+      const budget = (window.IMS?.getLocalRecords("itemAnnualBudgets") || [])
+        .find(entry => entry.itemId === itemId && Number(entry.year) === new Date().getFullYear());
+      campusPpmpQuantity.value = budget?.annualBudget ?? "";
+      campusPpmpStatus.textContent = budget
+        ? \`Campus PPMP saved: \${budget.annualBudget} units. Suggested office allocations are generated when an office is opened.\`
+        : "Enter the approved PPMP quantity to generate suggested office allocations.";
+    }
+
+    function renderCampusPpmpControls() {
+      const items = [...(window.IMS?.getLocalRecords("items") || [])]
+        .sort((first, second) => first.name.localeCompare(second.name));
+      const selectedItemId = campusPpmpItem.value;
+      campusPpmpItem.replaceChildren(...items.map(item => {
+        const option = document.createElement("option");
+        option.value = item.id;
+        option.textContent = \`\${item.name} · \${item.unit}\`;
+        return option;
+      }));
+      campusPpmpItem.value = items.some(item => item.id === selectedItemId)
+        ? selectedItemId
+        : items[0]?.id || "";
+      campusPpmpPanel.classList.toggle("hidden",
+        !["admin", "staff"].includes(window.IMS?.currentUser?.role || ""));
+      syncCampusPpmpInput();
+    }
+
     function openOfficeQuota(officeName, officeId) {
-      if (window.IMS?.currentUser?.role !== "admin") return;
+      if (!["admin", "staff"].includes(window.IMS?.currentUser?.role || "")) return;
       quotaItems = [...window.IMS.getLocalRecords("items")].sort((first, second) =>
         (first.category || "Uncategorized").localeCompare(second.category || "Uncategorized")
         || first.name.localeCompare(second.name));
       const selectedItemId = quotaItemSelect.value;
-      if (quotaItems.some(item => item.id === selectedItemId)) {
-        const item = quotaItems.find(entry => entry.id === selectedItemId);
-        quotaItemLabel.textContent = \`\${item.name} (\${item.id}) · \${item.unit}\`;
+      const pageSelectedItemId = campusPpmpItem.value;
+      const preferredItemId = quotaItems.some(item => item.id === pageSelectedItemId)
+        ? pageSelectedItemId
+        : selectedItemId;
+      if (quotaItems.some(item => item.id === preferredItemId)) {
+        const item = quotaItems.find(entry => entry.id === preferredItemId);
+        quotaItemSelect.value = item.id;
+        quotaItemLabel.textContent = \`\${item.name} · \${item.unit}\`;
       } else {
         quotaItemSelect.value = quotaItems[0]?.id || "";
         const item = quotaItems[0];
         quotaItemLabel.textContent = item
-          ? \`\${item.name} (\${item.id}) · \${item.unit}\`
+          ? \`\${item.name} · \${item.unit}\`
           : "Choose an inventory item";
       }
       quotaItemSearch.value = "";
@@ -2122,11 +2148,19 @@ export const pageDocuments: Record<string, string> = {
       document.getElementById("officeQuotaOfficeId").value = officeId;
       document.getElementById("officeQuotaOffice").textContent = officeName;
       const budget = window.IMS.getLocalRecords("itemAnnualBudgets")
-        .find(entry => entry.itemId === quotaItemSelect.value);
+        .find(entry => entry.itemId === quotaItemSelect.value
+          && Number(entry.year) === new Date().getFullYear());
       const quota = (window.IMS.getLocalRecords("officeQuotas") || [])
         .find(entry => entry.officeId === officeId && entry.itemId === quotaItemSelect.value);
       quotaBudgetInput.value = budget?.annualBudget ?? quota?.campusAnnualBudget ?? "";
-      quotaOfficeLimitInput.value = quota?.annualLimit ?? "";
+      quotaOfficeLimitInput.value = quota?.annualLimit
+        ?? suggestedOfficeAnnualLimit(Number(quotaBudgetInput.value), officeId);
+      const canEditAnnualLimit = window.IMS?.currentUser?.role === "admin";
+      quotaOfficeLimitInput.readOnly = !canEditAnnualLimit;
+      quotaOfficeLimitInput.classList.toggle("bg-gray-50", !canEditAnnualLimit);
+      document.getElementById("officeQuotaAnnualLimitHint").textContent = canEditAnnualLimit
+        ? "Changing it redistributes the allocation evenly across all quarters."
+        : "Only an administrator can change this allocation.";
       setQuarterLimitDefaults(quota?.quarterLimits || evenQuarterLimits(Number(quotaOfficeLimitInput.value || 0)));
       quotaModal.classList.remove("hidden");
       quotaModal.classList.add("flex");
@@ -2149,7 +2183,14 @@ export const pageDocuments: Record<string, string> = {
         .find(entry => entry.officeId === officeId && entry.itemId === itemId
           && Number(entry.year) === year);
       quotaBudgetInput.value = budget?.annualBudget ?? quota?.campusAnnualBudget ?? "";
-      quotaOfficeLimitInput.value = quota?.annualLimit ?? "";
+      quotaOfficeLimitInput.value = quota?.annualLimit
+        ?? suggestedOfficeAnnualLimit(Number(quotaBudgetInput.value), officeId);
+      const canEditAnnualLimit = window.IMS?.currentUser?.role === "admin";
+      quotaOfficeLimitInput.readOnly = !canEditAnnualLimit;
+      quotaOfficeLimitInput.classList.toggle("bg-gray-50", !canEditAnnualLimit);
+      document.getElementById("officeQuotaAnnualLimitHint").textContent = canEditAnnualLimit
+        ? "Changing it redistributes the allocation evenly across all quarters."
+        : "Only an administrator can change this allocation.";
       setQuarterLimitDefaults(quota?.quarterLimits || evenQuarterLimits(Number(quotaOfficeLimitInput.value || 0)));
       updateQuotaFormSummary();
     }
@@ -2191,9 +2232,36 @@ export const pageDocuments: Record<string, string> = {
     document.addEventListener("click", event => {
       if (!quotaItemPicker.contains(event.target)) closeQuotaItemPicker();
     });
-    quotaBudgetInput.addEventListener("input", updateQuotaFormSummary);
+    campusPpmpItem.addEventListener("change", () => {
+      clearTimeout(campusPpmpSaveTimer);
+      syncCampusPpmpInput();
+    });
+    campusPpmpQuantity.addEventListener("input", () => {
+      clearTimeout(campusPpmpSaveTimer);
+      const annualBudget = Number(campusPpmpQuantity.value);
+      if (!Number.isSafeInteger(annualBudget) || annualBudget < 0) {
+        campusPpmpStatus.textContent = "Enter a whole-number Campus PPMP quantity.";
+        return;
+      }
+      campusPpmpStatus.textContent = "Saving Campus PPMP...";
+      campusPpmpSaveTimer = setTimeout(async () => {
+        const saved = await window.IMS.setItemAnnualBudget({
+          itemId: campusPpmpItem.value,
+          year: new Date().getFullYear(),
+          annualBudget
+        });
+        if (!saved) {
+          campusPpmpStatus.textContent = "The Campus PPMP could not be saved.";
+          return;
+        }
+        syncCampusPpmpInput();
+      }, 400);
+    });
     quotaOfficeLimitInput.addEventListener("input", () => {
-      setQuarterLimitDefaults(evenQuarterLimits(Number(quotaOfficeLimitInput.value || 0)));
+      const annualLimit = Number(quotaOfficeLimitInput.value || 0);
+      if (Number.isSafeInteger(annualLimit) && annualLimit >= 0) {
+        setQuarterLimitDefaults(evenQuarterLimits(annualLimit));
+      }
       updateQuotaFormSummary();
     });
     quarterLimitInputs.forEach(input => input.addEventListener("input", updateQuotaFormSummary));
@@ -2214,8 +2282,11 @@ export const pageDocuments: Record<string, string> = {
         || quarterLimits.some(limit => !Number.isSafeInteger(limit) || limit < 0)) {
         return window.IMS.showToast("Enter whole-number PPMP quantities and allocations.");
       }
-      if (quarterLimits.reduce((total, limit) => total + limit, 0) !== officeAnnualLimit) {
-        return window.IMS.showToast("The quarterly limits must add up to the office's annual allocation.");
+      const quarterlyTotal = quarterLimits.reduce((total, limit) => total + limit, 0);
+      if (quarterlyTotal > officeAnnualLimit) {
+        return window.IMS.showToast(
+          \`The quarterly total of \${quarterlyTotal} cannot exceed the office annual allocation of \${officeAnnualLimit}.\`
+        );
       }
       const budget = (window.IMS.getLocalRecords("itemAnnualBudgets") || [])
         .find(entry => entry.itemId === itemId && Number(entry.year) === new Date().getFullYear());
@@ -2247,9 +2318,13 @@ export const pageDocuments: Record<string, string> = {
     });
     window.addEventListener("ims:records-updated", () => {
       renderOffices();
+      renderCampusPpmpControls();
       updateQuotaFormSummary();
     });
-    window.addEventListener("ims:current-user-ready", renderOffices);
+    window.addEventListener("ims:current-user-ready", () => {
+      renderOffices();
+      renderCampusPpmpControls();
+    });
 
     activityModal.querySelector("[data-close-office-activity]").addEventListener("click", closeOfficeActivity);
     activityModal.addEventListener("click", event => {
@@ -2847,11 +2922,11 @@ export const pageDocuments: Record<string, string> = {
         <div>
           <label class="block font-medium mb-2">Requested item *</label>
           <select id="requestItem" class="w-full px-4 py-2.5 border border-cbsua-border rounded-lg" required>
-            <option>ITM-001 — Bond paper, A4 (18 reams available)</option>
-            <option>ITM-002 — Bond paper, letter (240 reams available)</option>
-            <option>ITM-003 — Ballpen per pack (24 packs available)</option>
-            <option>ITM-004 — Toner cartridge (12 cartridges available)</option>
-            <option>ITM-005 — Ethyl alcohol, 500mL (36 bottles available)</option>
+            <option>Bond paper, A4 (18 reams available)</option>
+            <option>Bond paper, letter (240 reams available)</option>
+            <option>Ballpen per pack (24 packs available)</option>
+            <option>Toner cartridge (12 cartridges available)</option>
+            <option>Ethyl alcohol, 500mL (36 bottles available)</option>
           </select>
         </div>
         <div>
