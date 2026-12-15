@@ -2,7 +2,7 @@
 
 ## Subject
 
-ITELEC 3 Web System and Development / IT108 Advanced Database System
+ITELEC 3 Web System and Development & IT108 Advanced Database System
 
 ## Course
 
