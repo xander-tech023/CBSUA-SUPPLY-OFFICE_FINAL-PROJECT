@@ -90,6 +90,40 @@ async function ensureOfficeQuotaQuarterLimits(pool) {
       );
     }
   }
+  await ensureAnnualBudgetQuarterLimits(pool);
+}
+
+async function ensureAnnualBudgetQuarterLimits(pool) {
+  const nullableColumns: string[] = [];
+  for (const quarter of [1, 2, 3, 4]) {
+    const column = `q${quarter}_limit`;
+    const [columns] = await pool.query(
+      'SHOW COLUMNS FROM item_annual_request_budgets LIKE ?',
+      [column]
+    );
+    if (!columns.length) {
+      await pool.query(
+        `ALTER TABLE item_annual_request_budgets ADD COLUMN ${column} INT UNSIGNED NULL DEFAULT NULL`
+      );
+      nullableColumns.push(column);
+    } else if (columns[0].Null === 'YES') {
+      nullableColumns.push(column);
+    }
+  }
+
+  if (!nullableColumns.length) return;
+  await pool.query(
+    `UPDATE item_annual_request_budgets
+        SET q1_limit = COALESCE(q1_limit, FLOOR(annual_limit / 4) + (1 <= MOD(annual_limit, 4))),
+            q2_limit = COALESCE(q2_limit, FLOOR(annual_limit / 4) + (2 <= MOD(annual_limit, 4))),
+            q3_limit = COALESCE(q3_limit, FLOOR(annual_limit / 4) + (3 <= MOD(annual_limit, 4))),
+            q4_limit = COALESCE(q4_limit, FLOOR(annual_limit / 4) + (4 <= MOD(annual_limit, 4)))`
+  );
+  for (const column of nullableColumns) {
+    await pool.query(
+      `ALTER TABLE item_annual_request_budgets MODIFY COLUMN ${column} INT UNSIGNED NOT NULL`
+    );
+  }
 }
 
 async function synchronizeOfficeDirectory(pool) {
@@ -200,17 +234,41 @@ async function seedSampleOfficeAllocations(pool) {
 
       await connection.execute(
         `INSERT INTO item_annual_request_budgets
-          (item_id, allocation_year, annual_limit, updated_by)
-         VALUES (?, ?, ?, ?)`,
-        [item.id, allocationYear, stock, admins[0].id]
+          (item_id, allocation_year, annual_limit, q1_limit, q2_limit, q3_limit, q4_limit, updated_by)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          item.id,
+          allocationYear,
+          stock,
+          Math.floor(stock / 4) + (1 <= stock % 4 ? 1 : 0),
+          Math.floor(stock / 4) + (2 <= stock % 4 ? 1 : 0),
+          Math.floor(stock / 4) + (3 <= stock % 4 ? 1 : 0),
+          Math.floor(stock / 4) + (4 <= stock % 4 ? 1 : 0),
+          admins[0].id
+        ]
       );
       for (const [index, office] of offices.entries()) {
         const annualLimit = baseAllocation + (index < remainder ? 1 : 0);
+        const q1Limit = Math.floor(annualLimit / 4) + (1 <= annualLimit % 4 ? 1 : 0);
+        const q2Limit = Math.floor(annualLimit / 4) + (2 <= annualLimit % 4 ? 1 : 0);
+        const q3Limit = Math.floor(annualLimit / 4) + (3 <= annualLimit % 4 ? 1 : 0);
+        const q4Limit = Math.floor(annualLimit / 4) + (4 <= annualLimit % 4 ? 1 : 0);
         await connection.execute(
           `INSERT INTO office_item_request_quotas
-            (office_id, item_id, allocation_year, annual_limit, updated_by)
-           VALUES (?, ?, ?, ?, ?)`,
-          [office.id, item.id, allocationYear, annualLimit, admins[0].id]
+            (office_id, item_id, allocation_year, annual_limit,
+             q1_limit, q2_limit, q3_limit, q4_limit, updated_by)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            office.id,
+            item.id,
+            allocationYear,
+            annualLimit,
+            q1Limit,
+            q2Limit,
+            q3Limit,
+            q4Limit,
+            admins[0].id
+          ]
         );
       }
       seeded.push({
